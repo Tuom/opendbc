@@ -30,7 +30,7 @@ class TestPsaCarController:
   def test_no_sync_while_eps_active(self):
     # light hand force while the EPS keeps steering: rate limited as before
     angle = self._step(-150., -100., True, True)
-    max_delta = CarControllerParams.ANGLE_LIMITS.ANGLE_RATE_LIMIT_UP[1][0]
+    max_delta = CarControllerParams.ANGLE_LIMITS.MAX_ANGLE_RATE
     assert abs(angle) <= max_delta
 
   def test_override_clipped_to_max_angle(self):
