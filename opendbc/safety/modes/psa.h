@@ -83,16 +83,16 @@ static void psa_rx_hook(const CANPacket_t *msg) {
 
 static bool psa_tx_hook(const CANPacket_t *msg) {
   static const AngleSteeringLimits PSA_STEERING_LIMITS = {
-    .max_angle = 3900,
+    .max_angle = 3900,  // 390 deg
     .angle_deg_to_can = 10.0f,
-    .angle_rate_up_lookup = {
-      {0.f, 5.f, 25.f},
-      {2.5f, 1.5f, .2f},
-    },
-    .angle_rate_down_lookup = {
-      {0.f, 5.f, 25.f},
-      {5.f, 2.f, .3f},
-    },
+    .frequency = 20U,
+  };
+
+  // NOTE: based off PSA_PEUGEOT_208 to match openpilot
+  static const AngleSteeringParams PSA_STEERING_PARAMS = {
+    .slip_factor = -0.0006603473577153204f,  // calc_slip_factor(VM)
+    .steer_ratio = 17.6f,
+    .wheelbase = 2.54f,
   };
 
   // The TX list dispatches only PSA_LANE_KEEP_ASSIST on PSA_MAIN_BUS to this hook.
@@ -101,7 +101,7 @@ static bool psa_tx_hook(const CANPacket_t *msg) {
   // TORQUE_FACTOR
   bool lka_active = (msg->data[5] >> 1) == 100U;
 
-  return !steer_angle_cmd_checks(desired_angle, lka_active, PSA_STEERING_LIMITS);
+  return !steer_angle_cmd_checks_vm(desired_angle, lka_active, PSA_STEERING_LIMITS, PSA_STEERING_PARAMS);
 }
 
 static safety_config psa_init(uint16_t param) {
