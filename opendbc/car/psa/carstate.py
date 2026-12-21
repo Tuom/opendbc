@@ -20,11 +20,11 @@ class CarState(CarStateBase, CarStateExt):
     ret = structs.CarState()
     ret_sp = structs.CarStateSP()
 
-    # car speed, same signal as panda safety
+    # car speed
     ret.vEgoRaw = cp.vl['HS2_DYN_ABR_38D']['VITESSE_VEHICULE_ROUES'] * CV.KPH_TO_MS
     ret.vEgo, ret.aEgo = self.update_speed_kf(ret.vEgoRaw)
     ret.yawRate = cp_adas.vl['HS2_DYN_UCF_MDD_32D']['VITESSE_LACET_BRUTE'] * CV.DEG_TO_RAD
-    ret.standstill = bool(cp_adas.vl['HS2_DYN_UCF_MDD_32D']['VEHICLE_STANDSTILL'])
+    ret.standstill = ret.vEgoRaw == 0
 
     # gas
     ret.gasPressed = cp.vl['Dyn_CMM']['P002_Com_rAPP'] > 0
