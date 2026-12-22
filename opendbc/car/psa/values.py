@@ -21,6 +21,13 @@ class CarControllerParams:
   )
   STEER_DRIVER_ALLOWANCE = 0.5  # Driver intervention threshold, Nm
 
+  # Soft handover: reduce the EPS torque factor with driver torque, before the EPS releases at ~1.5-2 Nm
+  TORQUE_FACTOR_MAX = 100
+  TORQUE_FACTOR_MIN = 10
+  TORQUE_FACTOR_DRIVER_BP = [0.9, 1.5]  # Nm
+  TORQUE_FACTOR_DOWN = 25  # per frame, 100 -> 10 in 0.2 s
+  TORQUE_FACTOR_UP = 5  # per frame, 10 -> 100 in ~1 s
+
 
 @dataclass
 class PSACarDocs(CarDocs):

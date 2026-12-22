@@ -43,11 +43,13 @@ class TestPsaSafetyBase(common.CarSafetyTest, common.AngleSteeringSafetyTest):
   def _get_steer_cmd_angle_max(self, speed):
     return get_max_angle_vm(max(speed, 1), self.VM, SafetyLimits)
 
-  def _angle_cmd_msg(self, angle: float, enabled: bool, increment_timer: bool = True):
+  def _angle_cmd_msg(self, angle: float, enabled: bool, increment_timer: bool = True, torque_factor: int | None = None):
     if increment_timer:
       self.safety.set_timer(self.cnt_angle_cmd * int(1e6 / self.LATERAL_FREQUENCY))
       self.__class__.cnt_angle_cmd += 1
-    values = {"SET_ANGLE": angle, "TORQUE_FACTOR": 100 if enabled else 0}
+    if torque_factor is None:
+      torque_factor = 100 if enabled else 0
+    values = {"SET_ANGLE": angle, "TORQUE_FACTOR": torque_factor}
     return self.packer.make_can_msg_safety("LANE_KEEP_ASSIST", self.MAIN_BUS, values)
 
   def _angle_meas_msg(self, angle: float):
@@ -106,6 +108,30 @@ class TestPsaSafetyBase(common.CarSafetyTest, common.AngleSteeringSafetyTest):
             self.safety.set_controls_allowed(True)
             self.safety.set_desired_angle_last(sign * last)
             self.assertEqual(not over, self._tx(self._angle_cmd_msg(sign * (limit + over) / self.DEG_TO_CAN, True)))
+
+  def test_partial_torque_factor(self):
+    # partial torque is active steering: the same angle limits apply
+    self._reset_speed_measurement(10)
+    max_delta = int(get_max_angle_delta_vm(9, self.VM, SafetyLimits) * self.DEG_TO_CAN + 1)
+    for torque_factor in (1, 10, 50, 99, 100):
+      for over in (0, 1):
+        self.safety.set_controls_allowed(True)
+        self.safety.set_desired_angle_last(0)
+        msg = self._angle_cmd_msg((max_delta + over) / self.DEG_TO_CAN, True, torque_factor=torque_factor)
+        self.assertEqual(not over, self._tx(msg), (torque_factor, over))
+
+      # not allowed without controls
+      self.safety.set_controls_allowed(False)
+      self.safety.set_desired_angle_last(0)
+      self.assertFalse(self._tx(self._angle_cmd_msg(max_delta / self.DEG_TO_CAN, True, torque_factor=torque_factor)))
+
+  def test_torque_factor_over_max(self):
+    self._reset_speed_measurement(10)
+    for controls_allowed in (True, False):
+      for torque_factor in (101, 127):
+        self.safety.set_controls_allowed(controls_allowed)
+        self.safety.set_desired_angle_last(0)
+        self.assertFalse(self._tx(self._angle_cmd_msg(0, True, torque_factor=torque_factor)))
 
 
 class TestPsaIgnition(common.CanIgnitionSafetyTest):

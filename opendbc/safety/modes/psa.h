@@ -106,10 +106,13 @@ static bool psa_tx_hook(const CANPacket_t *msg) {
   // The TX list dispatches only PSA_LANE_KEEP_ASSIST on PSA_MAIN_BUS to this hook.
   // SET_ANGLE
   int desired_angle = to_signed(GET_BYTES_BE(msg, 6, 2) >> 2, 14);
-  // TORQUE_FACTOR
-  bool lka_active = (msg->data[5] >> 1) == 100U;
+  // TORQUE_FACTOR, partial torque is allowed for blending on driver override
+  unsigned int torque_factor = (unsigned int)msg->data[5] >> 1;
+  bool lka_active = torque_factor > 0U;
+  bool torque_factor_violation = torque_factor > 100U;
 
-  return !steer_angle_cmd_checks_vm(desired_angle, lka_active, PSA_STEERING_LIMITS, PSA_STEERING_PARAMS);
+  bool angle_violation = steer_angle_cmd_checks_vm(desired_angle, lka_active, PSA_STEERING_LIMITS, PSA_STEERING_PARAMS);
+  return !angle_violation && !torque_factor_violation;
 }
 
 static safety_config psa_init(uint16_t param) {

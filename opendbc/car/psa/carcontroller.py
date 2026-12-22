@@ -1,3 +1,5 @@
+import numpy as np
+
 from opendbc.can.packer import CANPacker
 from opendbc.car import Bus
 from opendbc.car.lateral import apply_steer_angle_limits_vm, get_max_angle_vm
@@ -20,6 +22,7 @@ class CarController(CarControllerBase):
     self.apply_angle_last = 0
     self.lat_active = False
     self.status = 2
+    self.torque_factor = 0
     self.VM = VehicleModel(get_safety_CP())
 
   def update(self, CC, CC_SP, CS, now_nanos):
@@ -46,7 +49,17 @@ class CarController(CarControllerBase):
       else:
         self.status = 4
 
-      can_sends.append(create_lka_steering(self.packer, self.lat_active, apply_angle, self.status))
+      # soft handover: lower EPS torque as the driver pushes, so the EPS doesn't release abruptly
+      if self.lat_active:
+        P = CarControllerParams
+        target = np.interp(abs(CS.out.steeringTorque), P.TORQUE_FACTOR_DRIVER_BP, [P.TORQUE_FACTOR_MAX, P.TORQUE_FACTOR_MIN])
+        if self.torque_factor > 0:
+          target = np.clip(target, self.torque_factor - P.TORQUE_FACTOR_DOWN, self.torque_factor + P.TORQUE_FACTOR_UP)
+        self.torque_factor = int(round(target))
+      else:
+        self.torque_factor = 0
+
+      can_sends.append(create_lka_steering(self.packer, self.torque_factor, apply_angle, self.status))
 
       self.apply_angle_last = apply_angle
 
