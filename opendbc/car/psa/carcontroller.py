@@ -23,7 +23,6 @@ class CarController(CarControllerBase):
     self.lat_active = False
     self.status = 2
     self.torque_factor = 0
-    self.torque_factor_ramp = False
     self.VM = VehicleModel(get_safety_CP())
 
   def update(self, CC, CC_SP, CS, now_nanos):
@@ -42,13 +41,14 @@ class CarController(CarControllerBase):
       if self.lat_active:
         P = CarControllerParams
         target = np.interp(abs(CS.out.steeringTorque), P.TORQUE_FACTOR_DRIVER_BP, [P.TORQUE_FACTOR_MAX, P.TORQUE_FACTOR_MIN])
-        if self.torque_factor_ramp:
+        if not CS.eps_active:
+          # (re)activation sequence: start low, ramp up only once the EPS is active again
+          self.torque_factor = P.TORQUE_FACTOR_MIN
+        else:
           target = np.clip(target, self.torque_factor - P.TORQUE_FACTOR_DOWN, self.torque_factor + P.TORQUE_FACTOR_UP)
-        self.torque_factor = int(round(target))
-        self.torque_factor_ramp = True
+          self.torque_factor = int(round(target))
       else:
         self.torque_factor = 0
-        self.torque_factor_ramp = False
 
       # safety treats torque factor 0 as inactive: the command must follow the measured angle then
       steer_active = self.lat_active and self.torque_factor > 0
