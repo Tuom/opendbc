@@ -26,7 +26,7 @@ class CarControllerParams:
   TORQUE_FACTOR_MIN = 10
   TORQUE_FACTOR_DRIVER_BP = [0.9, 1.5]  # Nm
   TORQUE_FACTOR_DOWN = 25  # per frame, 100 -> 10 in 0.2 s
-  TORQUE_FACTOR_UP = 5  # per frame, 10 -> 100 in ~1 s
+  TORQUE_FACTOR_UP = 10  # per frame, 10 -> 100 in ~0.5 s
 
 
 @dataclass
