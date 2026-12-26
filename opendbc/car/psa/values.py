@@ -24,6 +24,7 @@ class CarControllerParams:
   # Soft handover: reduce the EPS torque factor with driver torque, before the EPS releases at ~1.5-2 Nm
   TORQUE_FACTOR_MAX = 100
   TORQUE_FACTOR_MIN = 0  # test: does the EPS stay active (no release) at zero torque factor?
+  TORQUE_FACTOR_ACTIVATION = 10  # the EPS does not activate with factor 0 (stays 2 <-> 1)
   TORQUE_FACTOR_DRIVER_BP = [0.9, 1.5]  # Nm
   TORQUE_FACTOR_DOWN = 25  # per frame, 100 -> 0 in 0.2 s
   TORQUE_FACTOR_UP = 5  # per frame, 0 -> 100 in 1 s
