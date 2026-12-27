@@ -20,6 +20,7 @@ class CarControllerParams:
     MAX_ANGLE_RATE=12.5,  # deg/frame, 250°/s
   )
   STEER_DRIVER_ALLOWANCE = 0.5  # Driver intervention threshold, Nm
+  REACTIVATE_DRIVER_TORQUE = 1.0  # Nm, re-activate the EPS below this after an override
 
   # Soft handover: reduce the EPS torque factor with driver torque, before the EPS releases at ~1.5-2 Nm
   TORQUE_FACTOR_MAX = 100
