@@ -36,7 +36,22 @@ class CarController(CarControllerBase):
       max_angle = get_max_angle_vm(max(CS.out.vEgoRaw, 1), self.VM, CarControllerParams)
       within_limits = self.lat_active or max(abs(self.apply_angle_last), abs(CS.out.steeringAngleDeg)) < max_angle
       self.lat_active = CC.latActive and not (CS.out.steeringPressed and not CS.eps_active) and within_limits
-      target_angle = actuators.steeringAngleDeg if CS.eps_active else CS.out.steeringAngleDeg
+
+      # soft handover: lower EPS torque as the driver pushes, so the EPS doesn't release abruptly
+      if self.lat_active:
+        P = CarControllerParams
+        target = np.interp(abs(CS.out.steeringTorque), P.TORQUE_FACTOR_DRIVER_BP, [P.TORQUE_FACTOR_MAX, P.TORQUE_FACTOR_MIN])
+        if self.torque_factor > 0:
+          target = np.clip(target, self.torque_factor - P.TORQUE_FACTOR_DOWN, self.torque_factor + P.TORQUE_FACTOR_UP)
+        self.torque_factor = int(round(target))
+      else:
+        self.torque_factor = 0
+
+      # also move the target to the wheel's own angle as the driver pushes, so the EPS doesn't resist corrections
+      target_angle = CS.out.steeringAngleDeg
+      if CS.eps_active and self.lat_active:
+        steer_weight = np.interp(self.torque_factor, [CarControllerParams.TORQUE_FACTOR_MIN, CarControllerParams.TORQUE_FACTOR_MAX], [0, 1])
+        target_angle += steer_weight * (actuators.steeringAngleDeg - CS.out.steeringAngleDeg)
       apply_angle = apply_steer_angle_limits_vm(target_angle, self.apply_angle_last, CS.out.vEgoRaw,
                                                 CS.out.steeringAngleDeg, self.lat_active, CarControllerParams, self.VM)
 
@@ -48,16 +63,6 @@ class CarController(CarControllerBase):
         self.status = 2 if self.status == 4 else self.status + 1
       else:
         self.status = 4
-
-      # soft handover: lower EPS torque as the driver pushes, so the EPS doesn't release abruptly
-      if self.lat_active:
-        P = CarControllerParams
-        target = np.interp(abs(CS.out.steeringTorque), P.TORQUE_FACTOR_DRIVER_BP, [P.TORQUE_FACTOR_MAX, P.TORQUE_FACTOR_MIN])
-        if self.torque_factor > 0:
-          target = np.clip(target, self.torque_factor - P.TORQUE_FACTOR_DOWN, self.torque_factor + P.TORQUE_FACTOR_UP)
-        self.torque_factor = int(round(target))
-      else:
-        self.torque_factor = 0
 
       can_sends.append(create_lka_steering(self.packer, self.torque_factor, apply_angle, self.status))
 
