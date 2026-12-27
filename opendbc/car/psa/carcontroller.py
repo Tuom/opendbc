@@ -35,7 +35,9 @@ class CarController(CarControllerBase):
       # don't take over a curve beyond the lateral accel limit, safety would block the unwind
       max_angle = get_max_angle_vm(max(CS.out.vEgoRaw, 1), self.VM, CarControllerParams)
       within_limits = self.lat_active or max(abs(self.apply_angle_last), abs(CS.out.steeringAngleDeg)) < max_angle
-      self.lat_active = CC.latActive and not (CS.out.steeringPressed and not CS.eps_active) and within_limits
+      # the EPS activates while the driver still pushes lightly, no need to wait for hands off
+      override = CS.out.steeringPressed and abs(CS.out.steeringTorque) > CarControllerParams.REACTIVATE_DRIVER_TORQUE
+      self.lat_active = CC.latActive and not (override and not CS.eps_active) and within_limits
 
       # soft handover: lower EPS torque as the driver pushes, so the EPS doesn't release abruptly
       if self.lat_active:
@@ -59,7 +61,7 @@ class CarController(CarControllerBase):
       # STATUS  -  0: UNAVAILABLE, 1: UNSELECTED, 2: READY, 3: AUTHORIZED, 4: ACTIVE
       if not self.lat_active:
         self.status = 2
-      elif not CS.eps_active and not CS.out.steeringPressed:
+      elif not CS.eps_active:
         self.status = 2 if self.status == 4 else self.status + 1
       else:
         self.status = 4
