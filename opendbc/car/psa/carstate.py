@@ -39,6 +39,7 @@ class CarState(CarStateBase, CarStateExt):
     ret.steeringTorque = cp.vl['STEERING']['DRIVER_TORQUE']
     ret.steeringPressed = self.update_steering_pressed(abs(ret.steeringTorque) > CarControllerParams.STEER_DRIVER_ALLOWANCE, 5)
     self.eps_active = cp.vl['IS_DAT_DIRA']['EPS_STATE_LKA'] == 3 # 0: Unauthorized, 1: Authorized, 2: Available, 3: Active, 4: Defect
+    ret_sp.epsInactive = not self.eps_active
     ret.steerFaultTemporary = cp.vl['IS_DAT_DIRA']['EPS_STATE_LKA'] == 4
 
     # cruise

@@ -166,3 +166,4 @@ class CarControlSP:
 @auto_dataclass
 class CarStateSP:
   speedLimit: float = auto_field()
+  epsInactive: bool = auto_field()  # EPS reports that it isn't following steering commands
